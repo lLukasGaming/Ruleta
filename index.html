@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dark Ruleta</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #202437, #090b10 65%);
+      color: #f4f4f5;
+      padding: 30px;
+    }
+
+    body.light-mode {
+      background: radial-gradient(circle at top, #fef3c7, #f4f4f5 65%);
+      color: #111827;
+    }
+
+    .page {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 120px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1100px;
+      min-height: calc(100vh - 60px);
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 30px;
+      align-items: center;
+    }
+
+    .card {
+      background: rgba(18, 20, 29, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      padding: 28px;
+      backdrop-filter: blur(12px);
+    }
+
+    body.light-mode .card {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(17, 24, 39, 0.1);
+      box-shadow: 0 20px 60px rgba(17, 24, 39, 0.16);
+    }
+
+    h1 {
+      font-size: 32px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #a1a1aa;
+      margin-bottom: 24px;
+    }
+
+    body.light-mode .subtitle {
+      color: #52525b;
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 520px;
+    }
+
+    canvas {
+      width: min(500px, 100%);
+      max-width: 500px;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      filter: drop-shadow(0 18px 35px rgba(0, 0, 0, 0.6));
+    }
+
+    .pointer {
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 22px solid transparent;
+      border-right: 22px solid transparent;
+      border-top: 42px solid #facc15;
+      z-index: 5;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+    }
+
+    .center-dot {
+      position: absolute;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: #111827;
+      border: 6px solid #facc15;
+      box-shadow: 0 0 25px rgba(250, 204, 21, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .center-logo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .set-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .set-btn {
+      background: #181b27;
+      color: #d4d4d8;
+      border: 1px solid #303443;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+
+    .set-btn.active {
+      background: linear-gradient(135deg, #facc15, #f97316);
+      color: #111827;
+      border-color: transparent;
+      box-shadow: 0 8px 20px rgba(249, 115, 22, 0.22);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 210px;
+      resize: vertical;
+      background: #0f111a;
+      color: #f4f4f5;
+      border: 1px solid #303443;
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 15px;
+      line-height: 1.5;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: #facc15;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.12);
+    }
+
+    body.light-mode textarea {
+      background: #ffffff;
+      color: #111827;
+      border-color: #d4d4d8;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 16px;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .spin-btn {
+      background: linear-gradient(135deg, #facc15, #f97316);
+      color: #111827;
+      box-shadow: 0 10px 25px rgba(249, 115, 22, 0.28);
+      grid-column: span 2;
+      font-size: 18px;
+    }
+
+    .save-btn {
+      background: #272a38;
+      color: #f4f4f5;
+      border: 1px solid #3f4354;
+    }
+
+    body.light-mode .save-btn,
+    body.light-mode .score-btn,
+    body.light-mode .set-btn {
+      background: #e4e4e7;
+      color: #111827;
+      border-color: #d4d4d8;
+    }
+
+    body.light-mode .set-btn.active {
+      background: linear-gradient(135deg, #facc15, #f97316);
+      color: #111827;
+      border-color: transparent;
+    }
+
+    .reset-btn {
+      background: #371b25;
+      color: #fecdd3;
+      border: 1px solid #7f1d1d;
+    }
+
+    .shuffle-btn {
+      background: #1f2937;
+      color: #bfdbfe;
+      border: 1px solid #2563eb;
+    }
+
+    body.light-mode .shuffle-btn {
+      background: #dbeafe;
+      color: #1e3a8a;
+      border-color: #60a5fa;
+    }
+
+    .hide-values-btn {
+      background: #2e1065;
+      color: #ddd6fe;
+      border: 1px solid #7c3aed;
+    }
+
+    .hide-values-btn.active {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 8px 20px rgba(236, 72, 153, 0.22);
+    }
+
+    body.light-mode .hide-values-btn {
+      background: #ede9fe;
+      color: #4c1d95;
+      border-color: #a78bfa;
+    }
+
+    body.light-mode .hide-values-btn.active {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .result {
+      margin-top: 8px;
+      padding: 16px;
+      border-radius: 16px;
+      background: #0f111a;
+      border: 1px solid #303443;
+      min-height: 60px;
+    }
+
+    body.light-mode .result {
+      background: #ffffff;
+      border-color: #d4d4d8;
+    }
+
+    .result span {
+      color: #facc15;
+      font-weight: bold;
+      font-size: 20px;
+    }
+
+    .hint {
+      color: #a1a1aa;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    body.light-mode .hint {
+      color: #52525b;
+    }
+
+    .scoreboard {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      width: 290px;
+      background: rgba(15, 17, 26, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(12px);
+      z-index: 20;
+    }
+
+    body.light-mode .scoreboard {
+      background: rgba(255, 255, 255, 0.9);
+      border-color: rgba(17, 24, 39, 0.1);
+      box-shadow: 0 12px 35px rgba(17, 24, 39, 0.16);
+    }
+
+    .scoreboard h3 {
+      font-size: 16px;
+      margin-bottom: 10px;
+      color: #facc15;
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: 46px 1fr 32px 36px 32px;
+      gap: 6px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .player-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #111827;
+      border: 2px solid #3f4354;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    body.light-mode .player-avatar {
+      background: #ffffff;
+      border-color: #d4d4d8;
+    }
+
+    .player-name {
+      min-width: 0;
+      background: transparent;
+      color: #f4f4f5;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 7px 4px;
+      outline: none;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .player-name:focus {
+      background: rgba(250, 204, 21, 0.08);
+      border-color: transparent;
+    }
+
+    body.light-mode .player-name {
+      background: transparent;
+      color: #111827;
+      border-color: transparent;
+    }
+
+    body.light-mode .player-name:focus {
+      background: rgba(250, 204, 21, 0.16);
+      border-color: transparent;
+    }
+
+    .score-value {
+      text-align: center;
+      color: #facc15;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .score-btn {
+      border-radius: 10px;
+      padding: 7px 0;
+      font-size: 14px;
+      background: #272a38;
+      color: #f4f4f5;
+      border: 1px solid #3f4354;
+    }
+
+    .score-btn.minus {
+      background: #371b25;
+      color: #fecdd3;
+      border-color: #7f1d1d;
+    }
+
+    .floating-btn {
+      position: fixed;
+      right: 14px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      padding: 0;
+      font-size: 16px;
+      background: rgba(15, 17, 26, 0.65);
+      color: #a1a1aa;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      opacity: 0.35;
+      z-index: 30;
+      backdrop-filter: blur(10px);
+    }
+
+    .theme-btn {
+      bottom: 58px;
+    }
+
+    .mute-btn {
+      bottom: 14px;
+    }
+
+    .floating-btn:hover {
+      opacity: 1;
+      transform: translateY(-2px);
+    }
+
+    body.light-mode .floating-btn {
+      background: rgba(255, 255, 255, 0.75);
+      color: #111827;
+      border-color: rgba(17, 24, 39, 0.12);
+    }
+
+    .mute-btn.muted {
+      color: #f87171;
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .would-section {
+      width: 100%;
+      max-width: 1100px;
+      min-height: calc(100vh - 60px);
+      margin-top: 90px;
+      margin-bottom: 70px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .would-header {
+      margin-bottom: 18px;
+    }
+
+    .would-header h2 {
+      font-size: 38px;
+      margin-bottom: 8px;
+    }
+
+    .would-layout {
+      display: grid;
+      grid-template-columns: 0.75fr 1.25fr;
+      gap: 26px;
+      align-items: stretch;
+    }
+
+    .would-control-card,
+    .question-card {
+      background: rgba(18, 20, 29, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 30px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      padding: 34px;
+      backdrop-filter: blur(12px);
+    }
+
+    body.light-mode .would-control-card,
+    body.light-mode .question-card {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(17, 24, 39, 0.1);
+      box-shadow: 0 20px 60px rgba(17, 24, 39, 0.16);
+    }
+
+    .category-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .category-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0f111a;
+      border: 1px solid #303443;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .category-option input {
+      accent-color: #facc15;
+    }
+
+    body.light-mode .category-option {
+      background: #ffffff;
+      color: #111827;
+      border-color: #d4d4d8;
+    }
+
+    .deck-info {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #0f111a;
+      border: 1px solid #303443;
+      color: #facc15;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    body.light-mode .deck-info {
+      background: #ffffff;
+      color: #b45309;
+      border-color: #d4d4d8;
+    }
+
+    .draw-card-btn {
+      width: 100%;
+      margin-top: 18px;
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      color: #080a10;
+      box-shadow: 0 10px 25px rgba(96, 165, 250, 0.25);
+    }
+
+    .reset-deck-btn {
+      width: 100%;
+      margin-top: 10px;
+      background: #371b25;
+      color: #fecdd3;
+      border: 1px solid #7f1d1d;
+    }
+
+    body.light-mode .reset-deck-btn {
+      background: #fee2e2;
+      color: #7f1d1d;
+      border-color: #fca5a5;
+    }
+
+    .question-card {
+      min-height: 390px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .question-card::before {
+      content: "?";
+      position: absolute;
+      right: 22px;
+      bottom: -42px;
+      font-size: 180px;
+      font-weight: bold;
+      color: rgba(250, 204, 21, 0.06);
+      pointer-events: none;
+    }
+
+    .question-label {
+      color: #facc15;
+      font-size: 14px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .question-text {
+      font-size: 46px;
+      line-height: 1.15;
+      font-weight: bold;
+      max-width: 760px;
+    }
+
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 9999;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -24px;
+      border-radius: 3px;
+      animation-name: confettiFall;
+      animation-timing-function: linear;
+      animation-fill-mode: forwards;
+    }
+
+    @keyframes confettiFall {
+      0% {
+        transform: translateY(-30px) rotate(0deg);
+        opacity: 1;
+      }
+
+      100% {
+        transform: translateY(calc(100vh + 80px)) rotate(720deg);
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .wheel-wrapper {
+        min-height: auto;
+      }
+
+      .would-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .question-text {
+        font-size: 26px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="confetti-layer" id="confettiLayer"></div>
+  <button class="floating-btn theme-btn" id="themeBtn" type="button" title="Přepnout vzhled">🌙</button>
+  <button class="floating-btn mute-btn" id="muteBtn" type="button" title="Vypnout zvuk">🔊</button>
+
+  <div class="page">
+    <aside class="scoreboard">
+      <h3>Scoreboard</h3>
+
+      <div class="score-row">
+        <img class="player-avatar" src="hrac 1.png" alt="Profilovka Hráč 1" />
+        <input class="player-name" type="text" value="Hráč 1" />
+        <button class="score-btn minus" type="button">−</button>
+        <span class="score-value">0</span>
+        <button class="score-btn plus" type="button">+</button>
+      </div>
+
+      <div class="score-row">
+        <img class="player-avatar" src="hrac 2.png" alt="Profilovka Hráč 2" />
+        <input class="player-name" type="text" value="Hráč 2" />
+        <button class="score-btn minus" type="button">−</button>
+        <span class="score-value">0</span>
+        <button class="score-btn plus" type="button">+</button>
+      </div>
+
+      <div class="score-row">
+        <img class="player-avatar" src="hrac 3.png" alt="Profilovka Hráč 3" />
+        <input class="player-name" type="text" value="Hráč 3" />
+        <button class="score-btn minus" type="button">−</button>
+        <span class="score-value">0</span>
+        <button class="score-btn plus" type="button">+</button>
+      </div>
+    </aside>
+
+    <main class="app">
+      <section class="card">
+        <h1>Kolo štěstí</h1>
+        <p class="subtitle">Dark mode ruleta s upravitelnými hodnotami.</p>
+
+        <div class="wheel-wrapper">
+          <div class="pointer"></div>
+          <canvas id="wheel" width="700" height="700"></canvas>
+          <div class="center-dot">
+            <img class="center-logo" src="shnaidylogo.png" alt="Shnaidy logo" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card controls">
+        <div>
+          <h2>Hodnoty v ruletě</h2>
+          <p class="hint">Vyber set, uprav hodnoty a klikni na „Uložit hodnoty“.</p>
+        </div>
+
+        <div class="set-switcher">
+          <button class="set-btn active" type="button" data-set="set1">Set 1: Jména</button>
+          <button class="set-btn" type="button" data-set="set2">Set 2: Alkohol</button>
+        </div>
+
+        <textarea id="itemsInput">Hráč 1
+Hráč 2
+Hráč 3</textarea>
+
+        <div class="button-row">
+          <button class="save-btn" id="saveBtn" type="button">Uložit hodnoty</button>
+          <button class="shuffle-btn" id="shuffleBtn" type="button">Promíchat set</button>
+          <button class="hide-values-btn" id="hideValuesBtn" type="button">Skrýt hodnoty</button>
+          <button class="reset-btn" id="resetBtn" type="button">Reset</button>
+          <button class="spin-btn" id="spinBtn" type="button">Roztočit ruletu</button>
+        </div>
+
+        <div class="result" id="result">
+          Výsledek: <span>zatím nic</span>
+        </div>
+      </section>
+    </main>
+
+    <section class="would-section">
+      <div class="would-header">
+        <h2>Co bys raději?</h2>
+        <p class="hint">Klikni na tlačítko a vytáhne se náhodná kartička s otázkou.</p>
+      </div>
+
+      <div class="would-layout">
+        <div class="would-control-card">
+          <h3>Balíček otázek</h3>
+          <p class="hint">Zaškrtni kategorie, ze kterých chceš tahat otázky.</p>
+
+          <div class="category-list">
+            <label class="category-option"><input class="question-category" type="checkbox" value="vtipne" checked /> Vtipné</label>
+            <label class="category-option"><input class="question-category" type="checkbox" value="blaznive" checked /> Bláznivé</label>
+            <label class="category-option"><input class="question-category" type="checkbox" value="hluboke" /> Hlubší</label>
+            <label class="category-option"><input class="question-category" type="checkbox" value="dospeli" /> 18+</label>
+            <label class="category-option"><input class="question-category" type="checkbox" value="pary" /> Páry</label>
+            <label class="category-option"><input class="question-category" type="checkbox" value="filmy" /> Filmy</label>
+            <label class="category-option"><input class="question-category" type="checkbox" value="zmatene" /> Zmatené</label>
+          </div>
+
+          <div class="deck-info" id="deckCounter">Kartičky: 0 / 0 zbývá</div>
+          <button class="draw-card-btn" id="drawQuestionBtn" type="button">Vytáhnout kartičku</button>
+          <button class="reset-deck-btn" id="resetDeckBtn" type="button">Reset kartiček</button>
+        </div>
+
+        <div class="question-card" id="questionCard">
+          <div class="question-label">Kartička</div>
+          <div class="question-text" id="questionText">Klikni na tlačítko a dostaneš otázku.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const input = document.getElementById("itemsInput");
+    const saveBtn = document.getElementById("saveBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const hideValuesBtn = document.getElementById("hideValuesBtn");
+    const spinBtn = document.getElementById("spinBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const themeBtn = document.getElementById("themeBtn");
+    const result = document.getElementById("result");
+    const setButtons = document.querySelectorAll(".set-btn");
+    const scoreRows = document.querySelectorAll(".score-row");
+    const drawQuestionBtn = document.getElementById("drawQuestionBtn");
+    const resetDeckBtn = document.getElementById("resetDeckBtn");
+    const questionText = document.getElementById("questionText");
+    const deckCounter = document.getElementById("deckCounter");
+    const categoryInputs = document.querySelectorAll(".question-category");
+    const confettiLayer = document.getElementById("confettiLayer");
+
+    const wheelSets = {
+      set1: {
+        label: "Set 1: Jména",
+        items: ["Hráč 1", "Hráč 2", "Hráč 3"]
+      },
+      set2: {
+        label: "Set 2: Alkohol",
+        items: ["Pivo", "Víno", "Rum", "Vodka", "Tequila", "Nic"]
+      }
+    };
+
+    let currentSet = "set1";
+    let items = [...wheelSets[currentSet].items];
+    let rotation = 0;
+    let spinning = false;
+    let hideWheelValues = false;
+    let soundMuted = false;
+    let usedQuestionKeys = [];
+    let audioContext = null;
+    let lastTickIndex = null;
+
+    const wouldQuestionCategories = {
+      vtipne: [
+        "Co bys raději: musel poslat poslední fotku z galerie do skupiny, nebo ukázat poslední Google hledání?",
+        "Co bys raději: celý večer mluvil jen pravdu, nebo celý večer nesměl říct vůbec nic?",
+        "Co bys raději: dostal veřejně cringe přezdívku, nebo musel nosit tričko s vlastní nejhorší hláškou?",
+        "Co bys raději: pustil všem svoje hlasovky, nebo všem ukázal poznámky v mobilu?",
+        "Co bys raději: týden chodil všude v pyžamu, nebo týden nosil ponožky v sandálech?",
+        "Co bys raději: omylem poslal trapnou zprávu crushi, nebo ji dal do rodinné skupiny?",
+        "Co bys raději: zakopl před plnou místností, nebo si nahlas pustil trapnou hlasovku?",
+        "Co bys raději: usnul na párty jako první, nebo jako první začal zpívat karaoke?",
+        "Co bys raději: měl jako vyzvánění vlastní trapnou hlasovku, nebo fotku z občanky jako profilovku?",
+        "Co bys raději: celý den odpovídal jen ano, nebo jen ne?",
+        "Co bys raději: musel vysvětlit svůj poslední screenshot, nebo svůj poslední uložený meme?",
+        "Co bys raději: měl každý den jiný trapný outfit, nebo stejný outfit celý měsíc?"
+      ],
+      blaznive: [
+        "Co bys raději: uměl létat jen metr nad zemí, nebo byl neviditelný jen když nikdo není poblíž?",
+        "Co bys raději: měl místo rukou lžíce, nebo místo nohou kolečka?",
+        "Co bys raději: při každé lži začal škytat, nebo při nervozitě zpíval refrén náhodné písničky?",
+        "Co bys raději: měl pořád mokré ponožky, nebo pořád písek v botách?",
+        "Co bys raději: musel každou zprávu zakončit pusinkou, nebo každou větu slovem kámo?",
+        "Co bys raději: každý telefonát začal zpěvem, nebo každou zprávu napsal jako úřední dopis?",
+        "Co bys raději: všude chodil pozadu, nebo všude běhal jako v GTA?",
+        "Co bys raději: měl jeden den úplně cizí hlas, nebo jeden den cizí účes?",
+        "Co bys raději: rozuměl zvířatům, ale ony tě hejtovaly, nebo rozuměl miminkům, ale jen když brečí?",
+        "Co bys raději: pokaždé při kýchnutí změnil přízvuk, nebo při zívnutí zapomněl, co jsi chtěl říct?",
+        "Co bys raději: měl neomezené hranolky bez omáčky, nebo neomezenou omáčku bez hranolek?",
+        "Co bys raději: musel nosit korunku na hlavě, nebo plášť jako superhrdina každý den?"
+      ],
+      hluboke: [
+        "Co bys raději: znal svou budoucnost, nebo mohl změnit jednu věc z minulosti?",
+        "Co bys raději: měl hodně peněz a málo času, nebo hodně času a málo peněz?",
+        "Co bys raději: ztratil všechny staré fotky, nebo všechny staré zprávy?",
+        "Co bys raději: nikdy nelhal, nebo nikdy neslyšel lež?",
+        "Co bys raději: věděl, co si o tobě ostatní myslí, nebo aby ostatní věděli, co si myslíš ty?",
+        "Co bys raději: měl práci snů, nebo vztah snů?",
+        "Co bys raději: cestoval po světě bez domova, nebo měl domov a nikdy necestoval?",
+        "Co bys raději: žil klidný život bez slávy, nebo slavný život bez soukromí?",
+        "Co bys raději: dostal druhou šanci na jednu chybu, nebo jistotu, že už tu chybu nikdy neuděláš?",
+        "Co bys raději: měl kolem sebe hodně lidí, ale nikdo tě fakt neznal, nebo jednoho člověka, který tě zná úplně?",
+        "Co bys raději: uměl dokonale odpouštět, nebo nikdy nelitovat?",
+        "Co bys raději: přišel o internet, nebo o možnost cestovat?"
+      ],
+      dospeli: [
+        "Co bys raději: ukázal rodičům historii prohlížeče, nebo posledních 20 fotek v galerii?",
+        "Co bys raději: poslal omylem flirtovací zprávu špatné osobě, nebo omylem zavolal ex?",
+        "Co bys raději: šel na rande bez peněz, nebo bez mobilu?",
+        "Co bys raději: celý večer trapně flirtoval, nebo celý večer jen mlčel a zíral?",
+        "Co bys raději: potkal ex na dovolené, nebo s ní/s ním seděl vedle sebe ve vlaku 3 hodiny?",
+        "Co bys raději: musel vysvětlit posledních 10 vyhledávání, nebo posledních 10 fotek v galerii?",
+        "Co bys raději: dostal otázku na tělo před všemi, nebo musel splnit trapný úkol před všemi?",
+        "Co bys raději: měl první rande s někým, kdo pořád mluví o ex, nebo s někým, kdo pořád kontroluje mobil?",
+        "Co bys raději: musel týden odpovídat na každou otázku upřímně, nebo týden nemohl nikomu odepsat?",
+        "Co bys raději: šel na party, kde nikoho neznáš, nebo na party, kde jsou všichni tvoji bývalí crushové?",
+        "Co bys raději: už nikdy nepil alkohol, nebo už nikdy nejedl fast food?",
+        "Co bys raději: celý večer dělal barmana ostatním, nebo celý večer uklízel po party?",
+        "Co bys raději: přiznal před partou největší trapas z rande, nebo ukázal nejtrapnější chat?",
+        "Co bys raději: musel říct crushi pravdu, nebo si nechat přečíst poslední uloženou zprávu?",
+        "Co bys raději: měl rande, kde je trapné ticho, nebo rande, kde druhý mluví jen o sobě?"
+      ],
+      pary: [
+        "Co bys raději: nechal partnera projít mobil, nebo galerii fotek?",
+        "Co bys raději: plánoval společnou dovolenou sám, nebo nechal všechno na partnerovi?",
+        "Co bys raději: zapomněl výročí, nebo koupil úplně špatný dárek?",
+        "Co bys raději: šel na dvojité rande s ex, nebo na večeři s partnerovými rodiči?",
+        "Co bys raději: dostal drahý dárek bez nápadu, nebo levný dárek od srdce?",
+        "Co bys raději: přiznal žárlivost, nebo dělal, že ti je všechno jedno?",
+        "Co bys raději: vždycky vybíral film ty, nebo nikdy nemohl vybírat film?",
+        "Co bys raději: řekl první promiň, nebo čekal, až to udělá druhý?",
+        "Co bys raději: musel partnerovi ukázat svoje poznámky v mobilu, nebo svoje uložené fotky?",
+        "Co bys raději: týden sledoval partnerův oblíbený seriál, nebo týden poslouchal jeho playlist?",
+        "Co bys raději: měl vztah plný srandy, ale chaosu, nebo klidný vztah bez překvapení?",
+        "Co bys raději: řešil hádku hned, nebo ji nechal vychladnout do druhého dne?"
+      ],
+      filmy: [
+        "Co bys raději: žil ve světě Harryho Pottera, nebo ve světě Star Wars?",
+        "Co bys raději: měl oblek Iron Mana, nebo Batmobil?",
+        "Co bys raději: přežil zombie apokalypsu, nebo invazi mimozemšťanů?",
+        "Co bys raději: byl hlavní postava v hororu, nebo vedlejší postava v komedii?",
+        "Co bys raději: dostal vlastní reality show, nebo vlastní film?",
+        "Co bys raději: mohl sledovat jen komedie, nebo jen akční filmy?",
+        "Co bys raději: uměl používat Sílu ze Star Wars, nebo měl pavoučí schopnosti?",
+        "Co bys raději: žil ve světě Marvelu, nebo DC?",
+        "Co bys raději: byl oblíbený záporák, nebo nudný hrdina?",
+        "Co bys raději: zapomněl oblíbený film a viděl ho znovu poprvé, nebo znal konec každého filmu předem?",
+        "Co bys raději: přežil Squid Game, nebo jednu noc v hororovém domě?",
+        "Co bys raději: měl život jako komedii, nebo jako akční film?"
+      ],
+      zmatene: [
+        "Co bys raději: žil bez hudby, nebo bez filmů?",
+        "Co bys raději: jedl celý život jen sladké, nebo jen slané?",
+        "Co bys raději: chodil všude pozdě, nebo všude moc brzo?",
+        "Co bys raději: uměl číst myšlenky, nebo být neviditelný?",
+        "Co bys raději: rok bez mobilu, nebo rok bez počítače?",
+        "Co bys raději: nikdy nemusel spát, nebo nikdy nemusel jíst?",
+        "Co bys raději: celý den ticho, nebo celý den jedna písnička dokola?",
+        "Co bys raději: neomezené peníze jen na jídlo, nebo cestování zdarma navždy?",
+        "Co bys raději: vždycky znal správnou odpověď, ale nemohl ji říct, nebo ji nikdy neznal?",
+        "Co bys raději: každý den náhodný outfit, nebo každý den náhodný účes?",
+        "Co bys raději: měl doma teleport, nebo tlačítko na přeskočení pondělí?",
+        "Co bys raději: mluvil se sebou z budoucnosti, nebo se sebou z minulosti?"
+      ]
+    };
+
+    const colors = [
+      "#facc15",
+      "#fb7185",
+      "#60a5fa",
+      "#34d399",
+      "#a78bfa",
+      "#f97316",
+      "#22d3ee",
+      "#f472b6"
+    ];
+
+    const storageKey = "shnaidyRuletaSaveV2";
+
+    function getSelectedQuestionCategories() {
+      return Array.from(categoryInputs)
+        .filter(input => input.checked)
+        .map(input => input.value);
+    }
+
+    function getAllQuestionCards() {
+      const selectedCategories = getSelectedQuestionCategories();
+      const activeCategories = selectedCategories.length > 0 ? selectedCategories : ["vtipne"];
+
+      return activeCategories.flatMap(category => {
+        const questions = wouldQuestionCategories[category] || [];
+        return questions.map((text, index) => ({
+          key: category + "-" + index,
+          text
+        }));
+      });
+    }
+
+    function getAvailableQuestions() {
+      return getAllQuestionCards().filter(question => !usedQuestionKeys.includes(question.key));
+    }
+
+    function updateDeckCounter() {
+      const allQuestions = getAllQuestionCards();
+      const remainingQuestions = getAvailableQuestions();
+      deckCounter.textContent = "Kartičky: " + remainingQuestions.length + " / " + allQuestions.length + " zbývá";
+    }
+
+    function resetQuestionDeck() {
+      usedQuestionKeys = [];
+      questionText.textContent = "Balíček resetnutý. Můžeš tahat znovu.";
+      updateDeckCounter();
+      saveState();
+    }
+
+    function drawRandomQuestion() {
+      const questions = getAvailableQuestions();
+
+      if (questions.length === 0) {
+        questionText.textContent = "Balíček je prázdný. Dej reset kartiček, jinak už taháš vzduch.";
+        updateDeckCounter();
+        return;
+      }
+
+      const randomIndex = Math.floor(Math.random() * questions.length);
+      const selectedQuestion = questions[randomIndex];
+      usedQuestionKeys.push(selectedQuestion.key);
+      questionText.textContent = selectedQuestion.text;
+      updateDeckCounter();
+      saveState();
+    }
+
+    function getScoreboardData() {
+      return Array.from(scoreRows).map(row => {
+        const nameInput = row.querySelector(".player-name");
+        const scoreValue = row.querySelector(".score-value");
+
+        return {
+          name: nameInput.value,
+          score: Number(scoreValue.textContent) || 0
+        };
+      });
+    }
+
+    function saveState() {
+      const state = {
+        wheelSets,
+        currentSet,
+        hideWheelValues,
+        soundMuted,
+        lightMode: document.body.classList.contains("light-mode"),
+        scoreboard: getScoreboardData(),
+        selectedQuestionCategories: getSelectedQuestionCategories(),
+        usedQuestionKeys
+      };
+
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    }
+
+    function loadState() {
+      const savedState = localStorage.getItem(storageKey);
+
+      if (!savedState) return;
+
+      try {
+        const state = JSON.parse(savedState);
+
+        if (state.wheelSets && state.wheelSets.set1 && state.wheelSets.set2) {
+          if (Array.isArray(state.wheelSets.set1.items)) wheelSets.set1.items = state.wheelSets.set1.items;
+          if (Array.isArray(state.wheelSets.set2.items)) wheelSets.set2.items = state.wheelSets.set2.items;
+        }
+
+        if (state.currentSet && wheelSets[state.currentSet]) currentSet = state.currentSet;
+
+        hideWheelValues = Boolean(state.hideWheelValues);
+        soundMuted = Boolean(state.soundMuted);
+        usedQuestionKeys = Array.isArray(state.usedQuestionKeys) ? state.usedQuestionKeys : [];
+
+        document.body.classList.toggle("light-mode", Boolean(state.lightMode));
+        themeBtn.textContent = state.lightMode ? "☀️" : "🌙";
+        themeBtn.title = state.lightMode ? "Přepnout na dark mode" : "Přepnout na light mode";
+
+        muteBtn.textContent = soundMuted ? "🔇" : "🔊";
+        muteBtn.title = soundMuted ? "Zapnout zvuk" : "Vypnout zvuk";
+        muteBtn.classList.toggle("muted", soundMuted);
+
+        hideValuesBtn.textContent = hideWheelValues ? "Zobrazit hodnoty" : "Skrýt hodnoty";
+        hideValuesBtn.classList.toggle("active", hideWheelValues);
+
+        if (Array.isArray(state.selectedQuestionCategories)) {
+          categoryInputs.forEach(input => {
+            input.checked = state.selectedQuestionCategories.includes(input.value);
+          });
+        }
+
+        if (Array.isArray(state.scoreboard)) {
+          scoreRows.forEach((row, index) => {
+            const player = state.scoreboard[index];
+            if (!player) return;
+            row.querySelector(".player-name").value = player.name || row.querySelector(".player-name").value;
+            row.querySelector(".score-value").textContent = Number(player.score) || 0;
+          });
+        }
+
+        items = [...wheelSets[currentSet].items];
+        input.value = items.join("\n");
+
+        setButtons.forEach(button => {
+          button.classList.toggle("active", button.dataset.set === currentSet);
+        });
+      } catch (error) {
+        localStorage.removeItem(storageKey);
+      }
+    }
+
+    function drawWheel() {
+      const width = canvas.width;
+      const height = canvas.height;
+      const centerX = width / 2;
+      const centerY = height / 2;
+      const radius = width / 2 - 20;
+      const slice = (Math.PI * 2) / items.length;
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(rotation);
+
+      items.forEach((item, index) => {
+        const start = index * slice;
+        const end = start + slice;
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = colors[index % colors.length];
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(start + slice / 2);
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#111827";
+        ctx.font = "bold 30px Arial";
+
+        const text = hideWheelValues ? "???" : item.length > 16 ? item.slice(0, 16) + "…" : item;
+        ctx.fillText(text, radius - 35, 0);
+        ctx.restore();
+      });
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = "#f4f4f5";
+      ctx.lineWidth = 8;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function getItemsFromInput() {
+      return input.value
+        .split("\n")
+        .map(item => item.trim())
+        .filter(item => item.length > 0);
+    }
+
+    function saveItems() {
+      const newItems = getItemsFromInput();
+
+      if (newItems.length < 2) {
+        alert("Dej tam aspoň 2 možnosti, jinak to není ruleta, ale smutné kolečko.");
+        return false;
+      }
+
+      wheelSets[currentSet].items = newItems;
+      items = [...newItems];
+      result.innerHTML = "Výsledek: <span>zatím nic</span>";
+      drawWheel();
+      saveState();
+      return true;
+    }
+
+    function switchSet(setName) {
+      if (spinning || setName === currentSet) return;
+
+      const saved = saveItems();
+      if (!saved) return;
+
+      currentSet = setName;
+      items = [...wheelSets[currentSet].items];
+      input.value = items.join("\n");
+      rotation = 0;
+      result.innerHTML = "Výsledek: <span>zatím nic</span>";
+
+      setButtons.forEach(button => {
+        button.classList.toggle("active", button.dataset.set === currentSet);
+      });
+
+      drawWheel();
+      saveState();
+    }
+
+    function shuffleCurrentSet() {
+      if (spinning) return;
+
+      const newItems = getItemsFromInput();
+
+      if (newItems.length < 2) {
+        alert("Dej tam aspoň 2 možnosti, jinak není co míchat.");
+        return;
+      }
+
+      for (let i = newItems.length - 1; i > 0; i--) {
+        const randomIndex = Math.floor(Math.random() * (i + 1));
+        [newItems[i], newItems[randomIndex]] = [newItems[randomIndex], newItems[i]];
+      }
+
+      wheelSets[currentSet].items = newItems;
+      items = [...newItems];
+      input.value = items.join("\n");
+      rotation = 0;
+      result.innerHTML = "Výsledek: <span>set promíchán</span>";
+      drawWheel();
+      saveState();
+    }
+
+    function playTickSound() {
+      if (soundMuted) return;
+
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      oscillator.type = "square";
+      oscillator.frequency.setValueAtTime(900, audioContext.currentTime);
+      gain.gain.setValueAtTime(0.08, audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.04);
+
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start();
+      oscillator.stop(audioContext.currentTime + 0.04);
+    }
+
+    function getPointerSegmentIndex() {
+      const slice = (Math.PI * 2) / items.length;
+      const normalizedRotation = ((rotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const pointerAngle = (Math.PI * 1.5 - normalizedRotation + Math.PI * 2) % (Math.PI * 2);
+      return Math.floor(pointerAngle / slice);
+    }
+
+    function playTickWhenSegmentChanges() {
+      const currentTickIndex = getPointerSegmentIndex();
+
+      if (lastTickIndex === null) {
+        lastTickIndex = currentTickIndex;
+        return;
+      }
+
+      if (currentTickIndex !== lastTickIndex) {
+        playTickSound();
+        lastTickIndex = currentTickIndex;
+      }
+    }
+
+    function spinWheel() {
+      if (spinning || items.length < 2) return;
+
+      spinning = true;
+      lastTickIndex = null;
+      spinBtn.style.opacity = "0.65";
+      result.innerHTML = "Výsledek: <span>točí se...</span>";
+
+      const extraSpins = Math.PI * 2 * (5 + Math.random() * 4);
+      const randomStop = Math.random() * Math.PI * 2;
+      const startRotation = rotation;
+      const targetRotation = rotation + extraSpins + randomStop;
+      const duration = 4200;
+      const startTime = performance.now();
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 4);
+
+        rotation = startRotation + (targetRotation - startRotation) * eased;
+        drawWheel();
+        playTickWhenSegmentChanges();
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          spinning = false;
+          spinBtn.style.opacity = "1";
+          showWinner();
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function launchConfetti() {
+      confettiLayer.innerHTML = "";
+
+      for (let i = 0; i < 160; i++) {
+        const piece = document.createElement("div");
+        const size = 7 + Math.random() * 8;
+
+        piece.className = "confetti-piece";
+        piece.style.left = Math.random() * 100 + "vw";
+        piece.style.width = size + "px";
+        piece.style.height = size * 1.7 + "px";
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = 2.4 + Math.random() * 2.4 + "s";
+        piece.style.animationDelay = Math.random() * 0.35 + "s";
+        piece.style.opacity = 0.65 + Math.random() * 0.35;
+
+        confettiLayer.appendChild(piece);
+      }
+
+      setTimeout(() => {
+        confettiLayer.innerHTML = "";
+      }, 5200);
+    }
+
+    function showWinner() {
+      const slice = (Math.PI * 2) / items.length;
+      const normalizedRotation = ((rotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const pointerAngle = (Math.PI * 1.5 - normalizedRotation + Math.PI * 2) % (Math.PI * 2);
+      const winnerIndex = Math.floor(pointerAngle / slice);
+      const winner = items[winnerIndex];
+
+      result.innerHTML = "Výsledek: <span>" + winner + "</span>";
+      launchConfetti();
+    }
+
+    themeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("light-mode");
+      const lightMode = document.body.classList.contains("light-mode");
+      themeBtn.textContent = lightMode ? "☀️" : "🌙";
+      themeBtn.title = lightMode ? "Přepnout na dark mode" : "Přepnout na light mode";
+      saveState();
+    });
+
+    muteBtn.addEventListener("click", () => {
+      soundMuted = !soundMuted;
+      muteBtn.textContent = soundMuted ? "🔇" : "🔊";
+      muteBtn.title = soundMuted ? "Zapnout zvuk" : "Vypnout zvuk";
+      muteBtn.classList.toggle("muted", soundMuted);
+      saveState();
+    });
+
+    saveBtn.addEventListener("click", saveItems);
+    shuffleBtn.addEventListener("click", shuffleCurrentSet);
+
+    hideValuesBtn.addEventListener("click", () => {
+      if (spinning) return;
+
+      hideWheelValues = !hideWheelValues;
+      hideValuesBtn.textContent = hideWheelValues ? "Zobrazit hodnoty" : "Skrýt hodnoty";
+      hideValuesBtn.classList.toggle("active", hideWheelValues);
+      result.innerHTML = hideWheelValues ? "Výsledek: <span>tajný režim zapnutý</span>" : "Výsledek: <span>zatím nic</span>";
+      drawWheel();
+      saveState();
+    });
+
+    setButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        switchSet(button.dataset.set);
+      });
+    });
+
+    resetBtn.addEventListener("click", () => {
+      wheelSets.set1.items = ["Hráč 1", "Hráč 2", "Hráč 3"];
+      wheelSets.set2.items = ["Pivo", "Víno", "Rum", "Vodka", "Tequila", "Nic"];
+
+      items = [...wheelSets[currentSet].items];
+      input.value = items.join("\n");
+      result.innerHTML = "Výsledek: <span>zatím nic</span>";
+      rotation = 0;
+      drawWheel();
+      saveState();
+    });
+
+    spinBtn.addEventListener("click", spinWheel);
+
+    scoreRows.forEach(row => {
+      const minusBtn = row.querySelector(".minus");
+      const plusBtn = row.querySelector(".plus");
+      const scoreValue = row.querySelector(".score-value");
+      const playerName = row.querySelector(".player-name");
+
+      plusBtn.addEventListener("click", () => {
+        scoreValue.textContent = Number(scoreValue.textContent) + 1;
+        saveState();
+      });
+
+      minusBtn.addEventListener("click", () => {
+        scoreValue.textContent = Number(scoreValue.textContent) - 1;
+        saveState();
+      });
+
+      playerName.addEventListener("input", saveState);
+    });
+
+    categoryInputs.forEach(input => {
+      input.addEventListener("change", () => {
+        usedQuestionKeys = [];
+        questionText.textContent = "Kategorie změněny. Balíček se resetnul.";
+        updateDeckCounter();
+        saveState();
+      });
+    });
+
+    drawQuestionBtn.addEventListener("click", drawRandomQuestion);
+    resetDeckBtn.addEventListener("click", resetQuestionDeck);
+
+    loadState();
+    updateDeckCounter();
+    drawWheel();
+  </script>
+</body>
+</html>
